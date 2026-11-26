@@ -27,7 +27,11 @@ export const load = (async ({ params, cookies }) => {
         redirect(302, `/${params.family}/presents/mine`);
     }
 
-    if (present.user_id !== userState.data.id) {
+    const isCreator =
+        present.created_by === userState.data.id ||
+        (present.created_by === null && present.user_id === userState.data.id);
+
+    if (!isCreator) {
         redirect(302, `/${params.family}/presents/mine`);
     }
 

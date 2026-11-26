@@ -4,7 +4,8 @@
     import Icon from '$/components/Icon.svelte';
     import { API } from '$/lib/api';
     import { extractError } from '$/lib/errors';
-    import { SwalAlert } from '$/lib/functions';
+    import { formatUser, SwalAlert } from '$/lib/functions';
+    import { getState } from '$/lib/state.svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import type { Snapshot } from '@sveltejs/kit';
@@ -12,6 +13,20 @@
     import Image from '$/components/Image.svelte';
 
     const { data: pageData }: { data: PageData } = $props();
+
+    const _state = getState();
+    const userState = _state.userState;
+    const isForOther = $derived(
+        userState.logged && pageData.data.user_id !== userState.data.id
+    );
+    const backUrl = $derived(
+        isForOther
+            ? `/${page.params.family}/presents/for-others`
+            : `/${page.params.family}/presents/mine`
+    );
+    const recipient = $derived(
+        pageData.users.find((u) => u.id === pageData.data.user_id)
+    );
 
     const fields = ['name', 'description', 'link', 'price', 'image'] as const;
     const defaultValues = [
@@ -105,7 +120,7 @@
             title: 'Dárek byl úspěšně upraven'
         });
 
-        goto(`/${page.params.family}/presents/mine`);
+        goto(backUrl);
     };
 
     let imageDeleted = $state(false);
@@ -128,17 +143,22 @@
 <div class="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 py-4">
     <button
         type="button"
-        onclick={() => goto(`/${page.params.family}/presents/mine`)}
+        onclick={() => goto(backUrl)}
         class="text-text/75 hover:text-text bg-secondary/70 inline-flex w-max cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-3 py-1.5 text-sm font-semibold transition-colors"
     >
         <Icon name="bi-arrow-return-left" />
-        <span>Zpět na moje dárky</span>
+        <span>{isForOther ? 'Zpět na kupované dárky' : 'Zpět na moje dárky'}</span>
     </button>
 
     <section
         class="bg-secondary/90 flex flex-col gap-4 rounded-2xl border border-white/10 p-6 shadow-xl"
     >
         <Title class="text-xl lg:text-2xl">Úprava dárku č.{pageData.data.id}</Title>
+        {#if isForOther && recipient}
+            <p class="text-accent text-sm font-semibold">
+                Tajný dárek pro: {formatUser(recipient)}
+            </p>
+        {/if}
         <Entry id="name" label="Název" error={data.name.error}>
             <Input id="name" bind:value={data.name.value} invalid={data.name.error} />
         </Entry>

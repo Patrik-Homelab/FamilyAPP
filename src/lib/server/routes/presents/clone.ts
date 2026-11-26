@@ -22,7 +22,12 @@ export default loggedProcedure.POST.input(
         .where('family_id', '=', ctx.family_id)
         .executeTakeFirst();
 
-    if (!present) {
+    if (
+        !present ||
+        (present.user_id === ctx.id &&
+            present.created_by !== null &&
+            present.created_by !== ctx.id)
+    ) {
         return {
             status: false,
             code: 404,
@@ -51,6 +56,7 @@ export default loggedProcedure.POST.input(
             .values({
                 family_id: ctx.family_id,
                 user_id: ctx.id,
+                created_by: ctx.id,
                 name: present.name,
                 description: present.description,
                 link: present.link,

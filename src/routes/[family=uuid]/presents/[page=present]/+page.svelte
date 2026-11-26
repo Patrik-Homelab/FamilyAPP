@@ -27,9 +27,11 @@
 
     let opened = $state<Record<number, boolean>>({});
     let minePage = $state(page.params.page === 'mine');
+    let forOthersPage = $state(page.params.page === 'for-others');
 
     $effect(() => {
         minePage = page.params.page === 'mine';
+        forOthersPage = page.params.page === 'for-others';
 
         untrack(() => {
             presents = data.data;
@@ -48,7 +50,7 @@
                     grouped[present.user_id] = [];
                 }
                 if (!(present.user_id in opened)) {
-                    opened[present.user_id] = false;
+                    opened[present.user_id] = forOthersPage;
                 }
                 grouped[present.user_id].push(present);
             });
@@ -189,6 +191,14 @@
         {:else}
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {#each presents as present (present.id)}
+                    {@const isSurprise =
+                        present.created_by !== null &&
+                        present.created_by !== present.user_id}
+                    {@const isCreator =
+                        minePage ||
+                        present.created_by === userState.data.id ||
+                        (present.created_by === null &&
+                            present.user_id === userState.data.id)}
                     <div
                         class="bg-secondary/75 flex flex-row gap-3.5 rounded-2xl border border-white/10 p-3.5 shadow-xs transition-colors hover:border-white/20"
                     >
@@ -213,11 +223,25 @@
                         </div>
                         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
                             <div class="flex items-start justify-between gap-2">
-                                <h2
-                                    class="font-poppins truncate text-base font-bold lg:text-lg"
-                                >
-                                    {present.name}
-                                </h2>
+                                <div class="flex min-w-0 flex-wrap items-center gap-2">
+                                    <h2
+                                        class="font-poppins truncate text-base font-bold lg:text-lg"
+                                    >
+                                        {present.name}
+                                    </h2>
+                                    {#if !minePage && isSurprise}
+                                        {@const creator = data.users.find(
+                                            (user) => user.id === present.created_by
+                                        )}
+                                        <span
+                                            class="bg-accent/20 text-accent inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+                                            title="Obdarovaný tento dárek nevidí"
+                                        >
+                                            <Icon name="bi-eye-slash-fill" />
+                                            Tajný{#if creator}: {formatUser(creator)}{/if}
+                                        </span>
+                                    {/if}
+                                </div>
                                 <span
                                     class="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-bold"
                                 >
@@ -345,7 +369,7 @@
                                             <Icon name="bi-check-square-fill" />
                                         </button>
                                     {/if}
-                                    {#if minePage}
+                                    {#if isCreator}
                                         <a
                                             href="/{page.params
                                                 .family}/presents/edit/{present.id}"
@@ -354,14 +378,16 @@
                                         >
                                             <Icon name="bi-pencil-fill" />
                                         </a>
-                                        <button
-                                            type="button"
-                                            onclick={() => clonePresent(present.id)}
-                                            class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/10 transition-colors hover:bg-white/10"
-                                            title="Kopírovat"
-                                        >
-                                            <Icon name="bi-copy" />
-                                        </button>
+                                        {#if minePage}
+                                            <button
+                                                type="button"
+                                                onclick={() => clonePresent(present.id)}
+                                                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/10 transition-colors hover:bg-white/10"
+                                                title="Kopírovat"
+                                            >
+                                                <Icon name="bi-copy" />
+                                            </button>
+                                        {/if}
                                         <button
                                             type="button"
                                             onclick={() => deletePresent(present.id)}
@@ -394,7 +420,9 @@
         <div
             class="bg-secondary/80 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 p-3 shadow-sm"
         >
-            <div class="bg-background/70 flex rounded-xl border border-white/10 p-1">
+            <div
+                class="bg-background/70 flex flex-wrap rounded-xl border border-white/10 p-1"
+            >
                 <a
                     class={[
                         'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all',
@@ -417,18 +445,32 @@
                 >
                     <Icon name="bi-box2-heart-fill" /> Ostatních dárky
                 </a>
+                <a
+                    class={[
+                        'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all',
+                        page.params.page === 'for-others'
+                            ? 'bg-accent text-white shadow-xs'
+                            : 'text-text/70 hover:text-text'
+                    ]}
+                    href="/{page.params.family}/presents/for-others"
+                >
+                    <Icon name="bi-bag-heart-fill" /> Kupuji pro ostatní
+                </a>
             </div>
 
-            {#if minePage}
-                <button
-                    type="button"
-                    onclick={() => goto(`/${page.params.family}/presents/new`)}
-                    class="bg-accent inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition hover:brightness-110"
-                >
-                    <Icon name="bi-plus-lg" />
-                    <span>Přidat dárek</span>
-                </button>
-            {/if}
+            <button
+                type="button"
+                onclick={() =>
+                    goto(
+                        minePage
+                            ? `/${page.params.family}/presents/new`
+                            : `/${page.params.family}/presents/new?for=other`
+                    )}
+                class="bg-accent inline-flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition hover:brightness-110"
+            >
+                <Icon name="bi-plus-lg" />
+                <span>{minePage ? 'Přidat dárek' : 'Přidat dárek pro ostatní'}</span>
+            </button>
         </div>
 
         <div class="flex flex-1 flex-col gap-3">
@@ -438,7 +480,9 @@
                 <div
                     class="bg-secondary/60 text-text/60 rounded-2xl border border-white/10 p-8 text-center text-sm"
                 >
-                    Nikdo z rodiny zatím nepřidal žádné dárky.
+                    {forOthersPage
+                        ? 'Zatím nekupuješ žádné dárky pro ostatní.'
+                        : 'Nikdo z rodiny zatím nepřidal žádné dárky.'}
                 </div>
             {:else}
                 {#each Object.entries(grouped) as [userId, presents] (userId)}
@@ -446,30 +490,47 @@
                     <div
                         class="bg-secondary/60 overflow-hidden rounded-2xl border border-white/10"
                     >
-                        <button
-                            type="button"
-                            onclick={() => (opened[idNum] = !opened[idNum])}
-                            class="flex w-full cursor-pointer items-center justify-between px-4 py-3.5 text-left transition-colors hover:bg-white/[0.04]"
+                        <div
+                            class="flex w-full items-center justify-between px-4 py-3.5 transition-colors hover:bg-white/[0.04]"
                         >
-                            <span
-                                class="font-poppins flex items-center gap-2.5 text-lg font-bold"
+                            <button
+                                type="button"
+                                onclick={() => (opened[idNum] = !opened[idNum])}
+                                class="flex flex-1 cursor-pointer items-center gap-2.5 text-left"
                             >
-                                <Icon
-                                    name={opened[idNum]
-                                        ? 'bi-caret-down-fill'
-                                        : 'bi-caret-right-fill'}
-                                    class="text-accent"
-                                />
-                                {formatUser(
-                                    data.users.find((user) => user.id === idNum)!
-                                )}
-                            </span>
-                            <span
-                                class="text-text/75 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-semibold"
-                            >
-                                {presents.length}
-                            </span>
-                        </button>
+                                <span
+                                    class="font-poppins flex items-center gap-2.5 text-lg font-bold"
+                                >
+                                    <Icon
+                                        name={opened[idNum]
+                                            ? 'bi-caret-down-fill'
+                                            : 'bi-caret-right-fill'}
+                                        class="text-accent"
+                                    />
+                                    {formatUser(
+                                        data.users.find((user) => user.id === idNum)!
+                                    )}
+                                </span>
+                            </button>
+                            <div class="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onclick={() =>
+                                        goto(
+                                            `/${page.params.family}/presents/new?for=${idNum}`
+                                        )}
+                                    class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-emerald-400 transition-colors hover:bg-emerald-500/15"
+                                    title="Přidat tajný dárek"
+                                >
+                                    <Icon name="bi-plus-lg" />
+                                </button>
+                                <span
+                                    class="text-text/75 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-semibold"
+                                >
+                                    {presents.length}
+                                </span>
+                            </div>
+                        </div>
                         {#if opened[idNum]}
                             <div class="border-t border-white/10 p-3.5">
                                 {@render presentList(presents)}

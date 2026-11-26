@@ -1,16 +1,58 @@
 <script lang="ts">
-    import { Button, Entry, FileSelect, Input } from '$/components/form';
+    import { Button, Entry, FileSelect, Input, Select } from '$/components/form';
     import Title from '$/components/headers/Title.svelte';
     import Icon from '$/components/Icon.svelte';
     import { API } from '$/lib/api';
     import { extractError } from '$/lib/errors';
-    import { SwalAlert } from '$/lib/functions';
+    import { formatUser, SwalAlert } from '$/lib/functions';
+    import { getState } from '$/lib/state.svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import type { Snapshot } from '@sveltejs/kit';
+    import type { PageData } from './$types';
 
-    const fields = ['name', 'description', 'link', 'price', 'image'] as const;
-    const defaultValues = ['', '', '', 0, [] as (File | null)[]] as const;
+    const { data: pageData }: { data: PageData } = $props();
+
+    const _state = getState();
+    const userState = _state.userState;
+
+    const otherUsers = $derived(
+        userState.logged
+            ? pageData.users.filter((user) => user.id !== userState.data.id)
+            : pageData.users
+    );
+
+    const getInitialForUser = (): number | null => {
+        const param = page.url.searchParams.get('for');
+        if (!param) return null;
+        if (param === 'other') {
+            return otherUsers.length > 0 ? otherUsers[0].id : null;
+        }
+        const parsed = parseInt(param);
+        if (!isNaN(parsed) && otherUsers.some((u) => u.id === parsed)) {
+            return parsed;
+        }
+        return null;
+    };
+
+    const fields = [
+        'forUser',
+        'bought',
+        'name',
+        'description',
+        'link',
+        'price',
+        'image'
+    ] as const;
+    const defaultValues = [
+        getInitialForUser(),
+        true,
+        '',
+        '',
+        '',
+        0,
+        [] as (File | null)[]
+    ] as const;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     type Indices<T extends readonly any[]> = Exclude<keyof T, keyof []>;
@@ -49,6 +91,10 @@
         }
 
         const formData = new FormData();
+        if (data.forUser.value !== null) {
+            formData.set('user_id', data.forUser.value.toString());
+            formData.set('bought', data.bought.value ? '1' : '0');
+        }
         formData.set('name', data.name.value);
         formData.set('description', data.description.value);
         formData.set('link', data.link.value);
@@ -72,7 +118,11 @@
             title: 'Dárek byl úspěšně přidán'
         });
 
-        goto(`/${page.params.family}/presents/mine`);
+        goto(
+            data.forUser.value !== null
+                ? `/${page.params.family}/presents/for-others`
+                : `/${page.params.family}/presents/mine`
+        );
     };
 
     export const snapshot = {
@@ -93,17 +143,55 @@
 <div class="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 py-4">
     <button
         type="button"
-        onclick={() => goto(`/${page.params.family}/presents/mine`)}
+        onclick={() =>
+            goto(
+                page.url.searchParams.has('for')
+                    ? `/${page.params.family}/presents/for-others`
+                    : `/${page.params.family}/presents/mine`
+            )}
         class="text-text/75 hover:text-text bg-secondary/70 inline-flex w-max cursor-pointer items-center gap-2 rounded-xl border border-white/10 px-3 py-1.5 text-sm font-semibold transition-colors"
     >
         <Icon name="bi-arrow-return-left" />
-        <span>Zpět na moje dárky</span>
+        <span
+            >{page.url.searchParams.has('for')
+                ? 'Zpět na kupované dárky'
+                : 'Zpět na moje dárky'}</span
+        >
     </button>
 
     <section
         class="bg-secondary/90 flex flex-col gap-4 rounded-2xl border border-white/10 p-6 shadow-xl"
     >
         <Title class="text-xl lg:text-2xl">Nový dárek</Title>
+        <Entry id="forUser" label="Pro koho" error={data.forUser.error}>
+            <Select
+                id="forUser"
+                bind:value={data.forUser.value}
+                invalid={data.forUser.error}
+            >
+                <option value={null}>Pro mě (moje přání)</option>
+                {#each otherUsers as user (user.id)}
+                    <option value={user.id}>{formatUser(user)}</option>
+                {/each}
+            </Select>
+        </Entry>
+        {#if data.forUser.value !== null}
+            {@const recipient = otherUsers.find((u) => u.id === data.forUser.value)}
+            <label class="flex cursor-pointer items-center gap-2 text-base font-semibold">
+                <input
+                    type="checkbox"
+                    bind:checked={data.bought.value}
+                    class="h-4 w-4 accent-emerald-500"
+                />
+                Již koupeno
+            </label>
+            {#if recipient}
+                <p class="text-text/60 text-xs">
+                    Tento dárek uvidí ostatní členové rodiny, ale {formatUser(recipient)}
+                    ho neuvidí.
+                </p>
+            {/if}
+        {/if}
         <Entry id="name" label="Název" error={data.name.error}>
             <Input id="name" bind:value={data.name.value} invalid={data.name.error} />
         </Entry>

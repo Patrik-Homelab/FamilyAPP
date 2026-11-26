@@ -5,6 +5,7 @@ import type { ErrorList } from '$/lib/errors';
 import { FILE_FOLDER, MAX_FILE_SIZE } from '$env/static/private';
 import { uploadFile } from '../../functions';
 import type { Response, ResponseWithData } from '$/types/types';
+import { PresentState } from '$/types/types';
 import { conn } from '../../variables';
 import fs from 'node:fs';
 import Path from 'node:path';
@@ -50,6 +51,41 @@ export default [
 
         const file = input.get('image');
 
+        let targetUserId = ctx.id;
+        const rawUserId = input.get('user_id');
+        if (rawUserId !== null && rawUserId !== '') {
+            const parsedUserId = z.coerce.number().int().positive().safeParse(rawUserId);
+            if (!parsedUserId.success) {
+                return {
+                    status: false,
+                    code: 401,
+                    message: 'presents.input' satisfies ErrorList
+                };
+            }
+
+            const targetUser = await conn
+                .selectFrom('user')
+                .select('id')
+                .where('id', '=', parsedUserId.data)
+                .where('family_id', '=', ctx.family_id)
+                .executeTakeFirst();
+
+            if (!targetUser) {
+                return {
+                    status: false,
+                    code: 404,
+                    message: 'users.notFound' satisfies ErrorList
+                };
+            }
+
+            targetUserId = targetUser.id;
+        }
+
+        const isForOther = targetUserId !== ctx.id;
+        const rawBought = input.get('bought');
+        const boughtValue =
+            isForOther && (rawBought === '1' || rawBought === 'true') ? 1 : 0;
+
         let fileName: string | undefined = undefined;
 
         if (file) {
@@ -77,7 +113,11 @@ export default [
                 .insertInto('present')
                 .values({
                     family_id: ctx.family_id,
-                    user_id: ctx.id,
+                    user_id: targetUserId,
+                    created_by: ctx.id,
+                    state: isForOther ? PresentState.RESERVED : PresentState.AVAILABLE,
+                    reserved_id: isForOther ? ctx.id : null,
+                    bought: boughtValue,
                     image: fileName,
                     ...data.data
                 })
@@ -261,8 +301,14 @@ export default [
                 .where((eb) =>
                     eb.and([
                         eb('id', '=', input),
-                        eb('user_id', '=', ctx.id),
-                        eb('family_id', '=', ctx.family_id)
+                        eb('family_id', '=', ctx.family_id),
+                        eb.or([
+                            eb('created_by', '=', ctx.id),
+                            eb.and([
+                                eb('created_by', 'is', null),
+                                eb('user_id', '=', ctx.id)
+                            ])
+                        ])
                     ])
                 )
                 .execute();
@@ -320,8 +366,11 @@ export default [
             .where((eb) =>
                 eb.and([
                     eb('id', '=', data.data.id),
-                    eb('user_id', '=', ctx.id),
-                    eb('family_id', '=', ctx.family_id)
+                    eb('family_id', '=', ctx.family_id),
+                    eb.or([
+                        eb('created_by', '=', ctx.id),
+                        eb.and([eb('created_by', 'is', null), eb('user_id', '=', ctx.id)])
+                    ])
                 ])
             )
             .executeTakeFirst();

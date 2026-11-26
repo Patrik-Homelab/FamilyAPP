@@ -32,6 +32,7 @@
         const routesToWarm = [
             `${base}/presents/mine`,
             `${base}/presents/others`,
+            `${base}/presents/for-others`,
             `${base}/debt`,
             `${base}/shoppinglist`,
             `${base}/calendar`,

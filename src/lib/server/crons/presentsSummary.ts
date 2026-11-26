@@ -41,6 +41,12 @@ export default [
             ])
             .where('present.created_at', '>=', oneDayAgo)
             .where('present.state', '!=', PresentState.GIVEN)
+            .where((eb) =>
+                eb.or([
+                    eb('present.created_by', 'is', null),
+                    eb('present.created_by', '=', eb.ref('present.user_id'))
+                ])
+            )
             .execute();
 
         // Get all presents edited in the past day (excluding already given ones)
@@ -58,6 +64,12 @@ export default [
             .where('present.updated_at', 'is not', null)
             .where('present.updated_at', '>=', oneDayAgo)
             .where('present.state', '!=', PresentState.GIVEN)
+            .where((eb) =>
+                eb.or([
+                    eb('present.created_by', 'is', null),
+                    eb('present.created_by', '=', eb.ref('present.user_id'))
+                ])
+            )
             .execute();
 
         for (const user of users) {

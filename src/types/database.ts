@@ -123,6 +123,7 @@ export interface Invitation {
 export interface Present {
     bought: Generated<number>;
     created_at: Generated<Date>;
+    created_by: Generated<number | null>;
     description: Generated<string | null>;
     family_id: number;
     id: Generated<number>;

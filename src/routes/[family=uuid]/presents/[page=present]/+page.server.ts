@@ -15,11 +15,28 @@ export const load = (async ({ params, cookies, parent }) => {
     let query = conn
         .selectFrom('present')
         .selectAll()
-        .where('family_id', '=', userData.data.family_id)
-        .where('user_id', params.page === 'mine' ? '=' : '!=', userData.data.id);
+        .where('family_id', '=', userData.data.family_id);
 
-    if (params.page !== 'mine') {
-        query = query.where('state', '!=', 2);
+    if (params.page === 'mine') {
+        query = query
+            .where('user_id', '=', userData.data.id)
+            .where((eb) =>
+                eb.or([
+                    eb('created_by', 'is', null),
+                    eb('created_by', '=', userData.data.id)
+                ])
+            );
+    } else if (params.page === 'for-others') {
+        query = query
+            .where('user_id', '!=', userData.data.id)
+            .where((eb) =>
+                eb.or([
+                    eb('reserved_id', '=', userData.data.id),
+                    eb('created_by', '=', userData.data.id)
+                ])
+            );
+    } else {
+        query = query.where('user_id', '!=', userData.data.id).where('state', '!=', 2);
     }
 
     const data = await query.orderBy('state', 'asc').orderBy('id', 'desc').execute();
