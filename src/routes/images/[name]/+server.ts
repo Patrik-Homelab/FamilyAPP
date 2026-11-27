@@ -4,7 +4,12 @@ import { FILE_FOLDER } from '$env/static/private';
 import { error, type RequestHandler } from '@sveltejs/kit';
 import fs from 'node:fs';
 import { default as Path, default as path } from 'node:path';
-import sharp from 'sharp';
+import sharp, {
+    type JpegOptions,
+    type PngOptions,
+    type TiffOptions,
+    type WebpOptions
+} from 'sharp';
 
 export type ImageExtension = 'jpg' | 'jpeg' | 'png' | 'webp' | 'tiff';
 const extensions = ['jpg', 'jpeg', 'png', 'webp', 'tiff'] satisfies ImageExtension[];
@@ -104,10 +109,7 @@ export const GET = (async ({ params, setHeaders, url, cookies }) => {
         if (!fs.existsSync(cachePath)) {
             let image = sharp(content);
 
-            const imageOptions: sharp.JpegOptions &
-                sharp.PngOptions &
-                sharp.WebpOptions &
-                sharp.TiffOptions = {
+            const imageOptions: JpegOptions & PngOptions & WebpOptions & TiffOptions = {
                 quality: 75
             };
 

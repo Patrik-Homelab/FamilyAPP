@@ -67,7 +67,7 @@
         "mysql2": "^3.14.3",
         "node-cron": "^4.2.1",
         "qrcode": "^1.5.4",
-        "sharp": "^0.34.3",
+        "sharp": "^0.35.5",
         "showdown": "^2.1.0",
         "simple-json-db": "^2.0.0",
         "sweetalert2": "^11.22.2",

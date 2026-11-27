@@ -3,3 +3,6 @@ allowBuilds:
     bcrypt: true
     esbuild: true
     sharp: true
+
+overrides:
+    'brace-expansion@>=2.0.0 <2.1.8': ^2.1.8
