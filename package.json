@@ -16,6 +16,7 @@
         "start": "node -r dotenv/config build",
         "migration:create": "./createMigration.sh",
         "migrate": "tsx ./runMigration.ts",
+        "preview:seed": "tsx ./seedPreview.ts",
         "prepare": "husky"
     },
     "devDependencies": {
