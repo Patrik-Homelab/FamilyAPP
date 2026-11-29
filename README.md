@@ -63,3 +63,11 @@ npm run start # spuštění produkčního serveru
 ```
 
 _Při buildu jsou environment variables static, tedy se nahradí v kódu. Pokud toto chování nechcete, importujte si env variables přes $env/dynamic/private místo $env/static/private_
+
+## Changelog a Pull Requesty
+
+Před vytvořením Pull Requestu (PR), pokud bylo uděláno něco většího, je potřeba aktualizovat changelog:
+
+1. Zvýšit verzi v `package.json`.
+2. Vytvořit nový soubor ve složce `changelog/` podle nové verze (např. `changelog/0.0.12.md`).
+3. Napsat do něj stručné shrnutí změn v češtině (nadpis `# <verze>` a odrážky se změnami).
