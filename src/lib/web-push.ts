@@ -1,4 +1,4 @@
-import { PUBLIC_VAPI_KEY } from '$env/static/public';
+import { env } from '$env/dynamic/public';
 import { API } from './api';
 import { urlBase64ToUint8Array } from './functions';
 /* eslint-disable no-console */
@@ -56,6 +56,14 @@ export const subscribePush = async () => {
         return Error.NO_NOTIFICATION;
     }
 
+    const publicVapiKey = env.PUBLIC_VAPI_KEY?.trim();
+    if (!publicVapiKey) {
+        console.warn(
+            'Push notifications are disabled: PUBLIC_VAPI_KEY is not configured'
+        );
+        return false;
+    }
+
     try {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') {
@@ -76,7 +84,7 @@ export const subscribePush = async () => {
             console.log('Subscribing to push notifications');
             const newSub = await registration.pushManager.subscribe({
                 userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPI_KEY)
+                applicationServerKey: urlBase64ToUint8Array(publicVapiKey)
             });
 
             //eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,6 +1,6 @@
 import type { WebPush } from '$/types/database';
 import type { UserData, UserState } from '$/types/types';
-import { COOKIE_EXPIRE, FILE_FOLDER } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import type { Awaitable } from '@patrick115/sveltekitapi';
 import type { Cookies } from '@sveltejs/kit';
 import type { Selectable } from 'kysely';
@@ -10,13 +10,14 @@ import fs from 'node:fs/promises';
 import { default as Path } from 'node:path';
 import webPush from 'web-push';
 import { z } from 'zod';
-import { conn, jwt } from './variables';
+import { conn, isVapidConfigured, jwt } from './variables';
 
 export const setSessionCookie = (cookies: Cookies, userData: UserData) => {
     const cookie = jwt.setCookie(userData);
+    const parsedMaxAge = Number.parseInt(env.COOKIE_EXPIRE ?? '1200', 10);
     cookies.set('session', cookie, {
         path: '/',
-        maxAge: parseInt(COOKIE_EXPIRE)
+        maxAge: Number.isNaN(parsedMaxAge) ? 1200 : parsedMaxAge
     });
 };
 
@@ -157,6 +158,10 @@ export const sendSingleNotification = async (
     payload: string,
     push: Selectable<WebPush>
 ) => {
+    if (!isVapidConfigured) {
+        return;
+    }
+
     const obj = {
         endpoint: push.endpoint,
         keys: {
@@ -179,6 +184,8 @@ export const batchNotifications = async (
     notification: NotificationPayload,
     pushes: Selectable<WebPush>[]
 ) => {
+    if (!isVapidConfigured || pushes.length === 0) return;
+
     const payload = JSON.stringify({
         icon: '/icons/favicon-196x196.png',
         badge: '/icons/favicon-196x196.png',
@@ -256,15 +263,16 @@ export const asyncExists = async (path: string): Promise<boolean> => {
 };
 
 export const uploadFile = async (file: File) => {
+    const fileFolder = env.FILE_FOLDER || 'files';
     const arrayBuffer = await file.arrayBuffer();
     const path = Path.parse(file.name);
     const name = crypto.randomBytes(16).toString('hex') + path.ext;
 
-    if (!(await asyncExists(FILE_FOLDER))) {
-        await fs.mkdir(FILE_FOLDER);
+    if (!(await asyncExists(fileFolder))) {
+        await fs.mkdir(fileFolder, { recursive: true });
     }
 
-    await fs.writeFile(Path.join(FILE_FOLDER, name), Buffer.from(arrayBuffer));
+    await fs.writeFile(Path.join(fileFolder, name), Buffer.from(arrayBuffer));
     return name;
 };
 

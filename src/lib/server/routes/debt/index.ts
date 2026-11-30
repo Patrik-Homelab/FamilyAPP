@@ -4,7 +4,7 @@ import { FormDataInput, type ErrorApiResponse } from '@patrick115/sveltekitapi';
 import fs from 'node:fs';
 import Path from 'node:path';
 import type { ErrorList } from '$/lib/errors';
-import { FILE_FOLDER, MAX_FILE_SIZE } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { conn } from '../../variables';
 import type { DePromise, Response, ResponseWithData } from '$/types/types';
 import { sendNotification, uploadFile } from '../../functions';
@@ -83,7 +83,14 @@ export default [
                 } satisfies ErrorApiResponse;
             }
 
-            if (file.size > parseInt(MAX_FILE_SIZE)) {
+            const parsedMaxFileSize = Number.parseInt(
+                env.MAX_FILE_SIZE ?? '104857600',
+                10
+            );
+            const maxFileSize = Number.isNaN(parsedMaxFileSize)
+                ? 104857600
+                : parsedMaxFileSize;
+            if (file.size > maxFileSize) {
                 return {
                     status: false,
                     code: 401,
@@ -235,12 +242,20 @@ export default [
             if (typeof file === 'string') {
                 if (file === 'deleted') {
                     if (debt.photo) {
-                        fs.rmSync(Path.join(FILE_FOLDER, debt.photo));
+                        const fileFolder = env.FILE_FOLDER || 'files';
+                        fs.rmSync(Path.join(fileFolder, debt.photo));
                         fileName = null;
                     }
                 }
             } else {
-                if (file.size > parseInt(MAX_FILE_SIZE)) {
+                const parsedMaxFileSize = Number.parseInt(
+                    env.MAX_FILE_SIZE ?? '104857600',
+                    10
+                );
+                const maxFileSize = Number.isNaN(parsedMaxFileSize)
+                    ? 104857600
+                    : parsedMaxFileSize;
+                if (file.size > maxFileSize) {
                     return {
                         status: false,
                         code: 401,

@@ -4,7 +4,7 @@ import { type ErrorApiResponse } from '@patrick115/sveltekitapi';
 import type { ErrorList } from '$/lib/errors';
 import type { ResponseWithData } from '$/types/types';
 import { conn } from '../../variables';
-import { FILE_FOLDER } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { asyncExists } from '../../functions';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -39,14 +39,15 @@ export default loggedProcedure.POST.input(
         let newImage: string | null = null;
 
         if (present.image) {
-            const srcPath = Path.join(FILE_FOLDER, present.image);
+            const fileFolder = env.FILE_FOLDER || 'files';
+            const srcPath = Path.join(fileFolder, present.image);
             if (await asyncExists(srcPath)) {
-                if (!(await asyncExists(FILE_FOLDER))) {
-                    await fs.mkdir(FILE_FOLDER, { recursive: true });
+                if (!(await asyncExists(fileFolder))) {
+                    await fs.mkdir(fileFolder, { recursive: true });
                 }
                 const ext = Path.parse(present.image).ext;
                 const newFileName = crypto.randomBytes(16).toString('hex') + ext;
-                await fs.copyFile(srcPath, Path.join(FILE_FOLDER, newFileName));
+                await fs.copyFile(srcPath, Path.join(fileFolder, newFileName));
                 newImage = newFileName;
             }
         }

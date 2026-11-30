@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { loggedProcedure } from '../../api';
 import { FormDataInput, type ErrorApiResponse } from '@patrick115/sveltekitapi';
 import type { ErrorList } from '$/lib/errors';
-import { FILE_FOLDER, MAX_FILE_SIZE } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { uploadFile } from '../../functions';
 import type { Response, ResponseWithData } from '$/types/types';
 import { PresentState } from '$/types/types';
@@ -97,7 +97,14 @@ export default [
                 };
             }
 
-            if (file.size > parseInt(MAX_FILE_SIZE)) {
+            const parsedMaxFileSize = Number.parseInt(
+                env.MAX_FILE_SIZE ?? '104857600',
+                10
+            );
+            const maxFileSize = Number.isNaN(parsedMaxFileSize)
+                ? 104857600
+                : parsedMaxFileSize;
+            if (file.size > maxFileSize) {
                 return {
                     status: false,
                     code: 401,
@@ -391,12 +398,20 @@ export default [
             if (typeof file === 'string') {
                 if (file === 'deleted') {
                     if (present.image) {
-                        fs.rmSync(Path.join(FILE_FOLDER, present.image));
+                        const fileFolder = env.FILE_FOLDER || 'files';
+                        fs.rmSync(Path.join(fileFolder, present.image));
                         fileName = null;
                     }
                 }
             } else {
-                if (file.size > parseInt(MAX_FILE_SIZE)) {
+                const parsedMaxFileSize = Number.parseInt(
+                    env.MAX_FILE_SIZE ?? '104857600',
+                    10
+                );
+                const maxFileSize = Number.isNaN(parsedMaxFileSize)
+                    ? 104857600
+                    : parsedMaxFileSize;
+                if (file.size > maxFileSize) {
                     return {
                         status: false,
                         code: 401,

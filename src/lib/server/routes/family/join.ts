@@ -1,6 +1,6 @@
 import type { ErrorList } from '$/lib/errors';
 import type { ResponseWithData, UserData } from '$/types/types';
-import { HASH_ROUNDS } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import type { ErrorApiResponse } from '@patrick115/sveltekitapi';
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
@@ -62,7 +62,9 @@ export default procedure.POST.input(
         } satisfies ErrorApiResponse;
     }
 
-    const hashed = bcrypt.hashSync(input.password, parseInt(HASH_ROUNDS));
+    const parsedRounds = Number.parseInt(env.HASH_ROUNDS ?? '12', 10);
+    const hashRounds = Number.isNaN(parsedRounds) ? 12 : parsedRounds;
+    const hashed = bcrypt.hashSync(input.password, hashRounds);
 
     try {
         const newUserId = await conn.transaction().execute(async (trx) => {

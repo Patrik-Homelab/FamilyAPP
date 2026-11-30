@@ -1,6 +1,6 @@
 import { getCookieData } from '$/lib/server/functions';
 import { conn } from '$/lib/server/variables';
-import { FILE_FOLDER } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { error, type RequestHandler } from '@sveltejs/kit';
 import fs from 'node:fs';
 import { default as Path, default as path } from 'node:path';
@@ -55,11 +55,13 @@ export const GET = (async ({ params, setHeaders, url, cookies }) => {
         error(404, 'File not found');
     }
 
-    if (!fs.existsSync(FILE_FOLDER)) {
+    const fileFolder = env.FILE_FOLDER || 'files';
+
+    if (!fs.existsSync(fileFolder)) {
         error(404, 'File not found');
     }
 
-    let filePath = Path.join(FILE_FOLDER, params.name);
+    let filePath = Path.join(fileFolder, params.name);
 
     if (!fs.existsSync(filePath)) {
         error(404, 'File not found');
